@@ -1,3 +1,4 @@
+#[derive(Debug)]
 enum Token {
     OpenTag(String),           // <var>
     CloseTag(String),          // </var>
@@ -19,8 +20,19 @@ impl Lexer {
             position: 0,
         }
     }
+
+    fn current(&self) -> Option<char> {
+        self.source.get(self.position).copied()
+    }
+
+    fn advance(&mut self) {
+        self.position += 1;
+    }
 }
 
 fn main() {
-    let lexer = Lexer::new("<var name=\"opsec_level\">5</var>");
+    let mut lexer = Lexer::new("<var name=\"opsec_level\">5</var>");
+    println!("{:?}", lexer.current());
+    lexer.advance();
+    println!("{:?}", lexer.current());
 }
