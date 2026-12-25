@@ -1,4 +1,7 @@
-use crate::{ast::Statement, token::Token};
+use crate::{
+    ast::{Expression, Statement},
+    token::Token,
+};
 
 pub struct Parser {
     pub tokens: Vec<Token>,
@@ -39,13 +42,7 @@ impl Parser {
             _ => panic!("expected name"),
         };
 
-        let value = match self.current() {
-            Token::Value(v) => {
-                self.advance();
-                v
-            }
-            _ => panic!("expected value"),
-        };
+        let value = self.parse_expression();
 
         match self.current() {
             Token::CloseTag(s) if s == "var" => self.advance(),
@@ -53,6 +50,52 @@ impl Parser {
         }
 
         Statement::Decleration { name, value }
+    }
+
+    fn parse_expression(&mut self) -> Expression {
+        let mut left = match self.current() {
+            Token::Value(v) => {
+                self.advance();
+                Expression::Value(v)
+            }
+
+            Token::Name(n) => {
+                self.advance();
+                Expression::Variable(n)
+            }
+
+            _ => panic!("expected value"),
+        };
+
+        loop {
+            let op = match self.current() {
+                Token::Plus | Token::Minus | Token::Star | Token::Slash => {
+                    let op = self.current();
+                    self.advance();
+                    op
+                }
+
+                _ => break,
+            };
+
+            let right = match self.current() {
+                Token::Value(v) => {
+                    self.advance();
+                    Expression::Value(v)
+                }
+
+                Token::Name(n) => {
+                    self.advance();
+                    Expression::Variable(n)
+                }
+
+                _ => panic!("expected value"),
+            };
+
+            left = Expression::Operation(Box::new(left), op, Box::new(right))
+        }
+
+        left
     }
 
     pub fn parse_program(&mut self) -> Vec<Statement> {

@@ -4,6 +4,12 @@ pub enum Token {
     CloseTag(String),          // </var>
     Attribute(String, String), // name="opsec_level"
     Value(i64),
+    Name(String),
+
+    Plus,
+    Minus,
+    Star,
+    Slash,
 
     Eof,
 }

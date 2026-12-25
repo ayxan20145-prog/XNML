@@ -34,6 +34,26 @@ impl Lexer {
         match self.current() {
             None => Token::Eof,
 
+            Some('+') => {
+                self.advance();
+                Token::Plus
+            }
+
+            Some('-') => {
+                self.advance();
+                Token::Minus
+            }
+
+            Some('*') => {
+                self.advance();
+                Token::Star
+            }
+
+            Some('/') => {
+                self.advance();
+                Token::Slash
+            }
+
             Some('<') => {
                 let mut is_close_tag = false;
                 self.advance();
@@ -72,7 +92,7 @@ impl Lexer {
 
                 match self.current() {
                     Some('=') => self.advance(),
-                    _ => panic!("error message"),
+                    _ => return Token::Name(attr_name),
                 }
 
                 match self.current() {
