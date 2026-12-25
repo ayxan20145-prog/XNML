@@ -10,6 +10,7 @@ enum Token {
     Eof,
 }
 
+#[derive(Debug)]
 enum Statement {
     Decleration { name: String, value: i64 },
 }
@@ -175,10 +176,45 @@ impl Parser {
     fn advance(&mut self) {
         self.position += 1;
     }
+
+    fn parse_statement(&mut self) -> Statement {
+        match self.current() {
+            Token::OpenTag(s) if s == "var" => self.parse_decleration(),
+            other => panic!("expected statement found {:?}", other),
+        }
+    }
+
+    fn parse_decleration(&mut self) -> Statement {
+        self.advance();
+
+        let name = match self.current() {
+            Token::Attribute(attr_name, name) if attr_name == "name" => {
+                self.advance();
+                name
+            }
+            _ => panic!("expected name"),
+        };
+
+        let value = match self.current() {
+            Token::Value(v) => {
+                self.advance();
+                v
+            }
+            _ => panic!("expected value"),
+        };
+
+        match self.current() {
+            Token::CloseTag(s) if s == "var" => self.advance(),
+            _ => panic!("unclosed tag"),
+        }
+
+        Statement::Decleration { name, value }
+    }
 }
 
 fn main() {
     let mut lexer = Lexer::new("<var name=\"opsec_level\">5</var>");
     let tokens = lexer.tokenize();
-    let parser = Parser::new(tokens);
+    let mut parser = Parser::new(tokens);
+    println!("{:?}", parser.parse_statement());
 }
