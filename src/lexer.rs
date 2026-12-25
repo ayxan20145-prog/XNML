@@ -1,4 +1,4 @@
-use crate::token::Token;
+use crate::token::{Token, Value};
 
 pub struct Lexer {
     pub source: Vec<char>,
@@ -76,6 +76,44 @@ impl Lexer {
                 }
             }
 
+            Some('\'') => {
+                self.advance();
+
+                let byte = match self.current() {
+                    None => panic!("unterminated char"),
+                    Some('\\') => {
+                        self.advance();
+                        let esc = self.current().expect("unterminated escape");
+                        self.advance();
+                        match esc {
+                            'n' => b'\n',
+                            't' => b'\t',
+                            'r' => b'\r',
+                            '0' => 0,
+                            '\\' => b'\\',
+                            '\'' => b'\'',
+                            other => panic!("unknown escape: \\{}", other),
+                        }
+                    }
+                    Some(c) => {
+                        self.advance();
+                        let cp = c as u32;
+                        if cp > 255 {
+                            panic!("error message");
+                        }
+                        cp as u8
+                    }
+                };
+
+                match self.current() {
+                    Some('\'') => {
+                        self.advance();
+                        Token::Value(Value::Char(byte))
+                    }
+                    _ => panic!("expected closing quote"),
+                }
+            }
+
             Some(c) if c.is_alphabetic() => {
                 let mut attr_name = String::new();
                 let mut name = String::new();
@@ -135,7 +173,7 @@ impl Lexer {
                     }
                 }
 
-                Token::Value(number.parse().unwrap())
+                Token::Value(Value::Int(number.parse().unwrap()))
             }
             Some(c) => {
                 panic!("unexpected char: {}", c);

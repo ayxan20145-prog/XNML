@@ -1,12 +1,12 @@
 use crate::{
     ast::{Expression, Statement},
-    token::Token,
+    token::{Token, Type},
 };
 use std::collections::HashMap;
 
 pub struct CodeGenerator {
     pub statements: Vec<Statement>,
-    pub variables: HashMap<String, i32>,
+    pub variables: HashMap<String, (i32, Type)>,
     pub offset: i32,
     pub assembly: String,
 }
@@ -23,9 +23,10 @@ impl CodeGenerator {
 
     pub fn generate_code(&mut self) -> String {
         for stmt in &self.statements {
-            if let Statement::Decleration { name, .. } = stmt {
+            if let Statement::Decleration { name, typee, .. } = stmt {
                 self.offset += 8;
-                self.variables.insert(name.clone(), self.offset);
+                self.variables
+                    .insert(name.clone(), (self.offset, typee.clone()));
             }
         }
 
@@ -42,11 +43,17 @@ impl CodeGenerator {
 
         for stmt in self.statements.clone() {
             match stmt {
-                Statement::Decleration { name, value } => {
+                Statement::Decleration { name, typee, value } => {
                     self.expression(&value);
-                    let off = self.variables[&name];
-                    self.assembly
-                        .push_str(&format!("    mov [rbp - {}], rax\n", off));
+                    let (off, _) = self.variables[&name];
+                    match typee {
+                        Type::Int => self
+                            .assembly
+                            .push_str(&format!("    mov [rbp - {}], rax\n", off)),
+                        Type::Char => self
+                            .assembly
+                            .push_str(&format!("    mov [rbp - {}], al\n", off)),
+                    }
                 }
             }
         }
@@ -67,12 +74,18 @@ impl CodeGenerator {
             }
 
             Expression::Variable(name) => {
-                let offset = *self
+                let (offset, typee) = self
                     .variables
                     .get(name)
                     .unwrap_or_else(|| panic!("undefined variable: {}", name));
-                self.assembly
-                    .push_str(&format!("    mov rax, [rbp - {}]\n", offset));
+                match typee {
+                    Type::Int => self
+                        .assembly
+                        .push_str(&format!("    mov rax, [rbp - {}]\n", offset)),
+                    Type::Char => self
+                        .assembly
+                        .push_str(&format!("    movzx rax, byte [rbp - {}]\n", offset)),
+                }
             }
 
             Expression::Operation(left, op, right) => {

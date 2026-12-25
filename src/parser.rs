@@ -1,6 +1,6 @@
 use crate::{
     ast::{Expression, Statement},
-    token::Token,
+    token::{Token, Type},
 };
 
 pub struct Parser {
@@ -42,6 +42,18 @@ impl Parser {
             _ => panic!("expected name"),
         };
 
+        let typee = match self.current() {
+            Token::Attribute(attr_name, name) if attr_name == "type" => {
+                self.advance();
+                match name.as_str() {
+                    "int" => Type::Int,
+                    "char" => Type::Char,
+                    other => panic!("unknown type: {}", other),
+                }
+            }
+            _ => panic!("expected type"),
+        };
+
         let value = self.parse_expression();
 
         match self.current() {
@@ -49,7 +61,7 @@ impl Parser {
             _ => panic!("unclosed tag"),
         }
 
-        Statement::Decleration { name, value }
+        Statement::Decleration { name, typee, value }
     }
 
     fn parse_expression(&mut self) -> Expression {
