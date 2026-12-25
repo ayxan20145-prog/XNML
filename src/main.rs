@@ -1,3 +1,5 @@
+use crate::Token::{CloseTag, OpenTag};
+
 #[derive(Debug)]
 enum Token {
     OpenTag(String),           // <var>
@@ -28,11 +30,111 @@ impl Lexer {
     fn advance(&mut self) {
         self.position += 1;
     }
+
+    fn next_token(&mut self) -> Token {
+        loop {
+            match self.current() {
+                Some(c) if c.is_whitespace() => {
+                    self.advance();
+                }
+                _ => break,
+            }
+        }
+
+        match self.current() {
+            None => Token::Eof,
+
+            Some('<') => {
+                let mut is_close_tag = false;
+                self.advance();
+                if self.current() == Some('/') {
+                    self.advance();
+                    is_close_tag = true;
+                }
+                let mut name = String::new();
+                while self.current() != Some(' ') && self.current() != Some('>') {
+                    name.push(self.current().unwrap());
+                    self.advance();
+                }
+                if self.current() == Some('>') {
+                    self.advance();
+                }
+                if is_close_tag {
+                    CloseTag(name)
+                } else {
+                    OpenTag(name)
+                }
+            }
+
+            Some(c) if c.is_alphabetic() => {
+                let mut attr_name = String::new();
+                let mut name = String::new();
+
+                loop {
+                    match self.current() {
+                        Some(c) if c.is_alphanumeric() || c == '_' => {
+                            attr_name.push(c);
+                            self.advance();
+                        }
+                        _ => break,
+                    }
+                }
+
+                match self.current() {
+                    Some('=') => self.advance(),
+                    _ => panic!("error message"),
+                }
+
+                match self.current() {
+                    Some('"') => self.advance(),
+                    _ => panic!("error message2"),
+                }
+
+                loop {
+                    match self.current() {
+                        Some(c) if c.is_alphanumeric() => {
+                            name.push(c);
+                            self.advance();
+                        }
+                        _ => break,
+                    }
+                }
+
+                match self.current() {
+                    Some('"') => self.advance(),
+                    _ => panic!("error message 3"),
+                }
+
+                if self.current() == Some('>') {
+                    self.advance();
+                }
+
+                Token::Attribute(attr_name, name)
+            }
+
+            Some(c) if c.is_ascii_digit() => {
+                let mut number = String::new();
+
+                loop {
+                    match self.current() {
+                        Some(c) if c.is_ascii_digit() => {
+                            number.push(c);
+                            self.advance();
+                        }
+                        _ => break,
+                    }
+                }
+
+                Token::Value(number.parse().unwrap())
+            }
+            Some(c) => {
+                panic!("unexpected char: {}", c);
+            }
+        }
+    }
 }
 
 fn main() {
     let mut lexer = Lexer::new("<var name=\"opsec_level\">5</var>");
-    println!("{:?}", lexer.current());
-    lexer.advance();
-    println!("{:?}", lexer.current());
+    println!("{:?}", lexer.next_token());
 }
