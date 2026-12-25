@@ -1,6 +1,6 @@
 use crate::Token::{CloseTag, OpenTag};
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 enum Token {
     OpenTag(String),           // <var>
     CloseTag(String),          // </var>
@@ -92,7 +92,7 @@ impl Lexer {
 
                 loop {
                     match self.current() {
-                        Some(c) if c.is_alphanumeric() => {
+                        Some(c) if c.is_alphanumeric() || c == '_' => {
                             name.push(c);
                             self.advance();
                         }
@@ -132,9 +132,27 @@ impl Lexer {
             }
         }
     }
+
+    fn tokenize(&mut self) -> Vec<Token> {
+        let mut tokens = Vec::new();
+
+        loop {
+            let token = self.next_token();
+
+            if token == Token::Eof {
+                tokens.push(Token::Eof);
+                break;
+            }
+
+            tokens.push(token)
+        }
+
+        tokens
+    }
 }
 
 fn main() {
     let mut lexer = Lexer::new("<var name=\"opsec_level\">5</var>");
-    println!("{:?}", lexer.next_token());
+    let tokens = lexer.tokenize();
+    println!("{:?}", tokens);
 }
