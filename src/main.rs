@@ -1,6 +1,6 @@
 use crate::Token::{CloseTag, OpenTag};
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 enum Token {
     OpenTag(String),           // <var>
     CloseTag(String),          // </var>
@@ -8,6 +8,10 @@ enum Token {
     Value(i64),
 
     Eof,
+}
+
+enum Statement {
+    Decleration { name: String, value: i64 },
 }
 
 struct Lexer {
@@ -162,6 +166,14 @@ impl Parser {
             tokens,
             position: 0,
         }
+    }
+
+    fn current(&self) -> Token {
+        self.tokens[self.position].clone()
+    }
+
+    fn advance(&mut self) {
+        self.position += 1;
     }
 }
 
