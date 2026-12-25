@@ -210,11 +210,22 @@ impl Parser {
 
         Statement::Decleration { name, value }
     }
+
+    fn parse_program(&mut self) -> Vec<Statement> {
+        let mut statements = Vec::new();
+
+        while self.current() != Token::Eof {
+            statements.push(self.parse_statement());
+        }
+
+        statements
+    }
 }
 
 fn main() {
-    let mut lexer = Lexer::new("<var name=\"opsec_level\">5</var>");
+    let mut lexer = Lexer::new("<var name=\"opsec_level\">5</var> <var name=\"age\">3</var>");
     let tokens = lexer.tokenize();
     let mut parser = Parser::new(tokens);
-    println!("{:?}", parser.parse_statement());
+    let program = parser.parse_program();
+    println!("{:#?}", program);
 }
