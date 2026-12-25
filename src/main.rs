@@ -1,17 +1,21 @@
 mod ast;
+mod cli;
 mod codegen;
 mod lexer;
 mod parser;
 mod token;
 
+use clap::Parser as ClapParser;
+use cli::Cli;
 use codegen::CodeGenerator;
 use lexer::Lexer;
 use parser::Parser;
 use std::fs;
 
 fn main() {
-    let mut lexer =
-        Lexer::new("<var name=\"opsec_level\">5</var> <var name=\"age\">3 + 1 - 3</var>");
+    let args = Cli::parse();
+    let content = fs::read_to_string(&args.input).expect("Failed to read program");
+    let mut lexer = Lexer::new(&content);
     let tokens = lexer.tokenize();
     let mut parser = Parser::new(tokens);
     let statements = parser.parse_program();
