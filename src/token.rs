@@ -7,6 +7,7 @@ pub enum Token {
     Attribute(String, String), // name="opsec_level"
     Value(Value),
     Name(String),
+    Comment(String), // <!-- -->
 
     Plus,
     Minus,

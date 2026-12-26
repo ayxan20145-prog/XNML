@@ -10,6 +10,10 @@ pub struct Parser {
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
+        let tokens = tokens
+            .into_iter()
+            .filter(|t| !matches!(t, Token::Comment(_)))
+            .collect();
         Self {
             tokens,
             position: 0,

@@ -55,24 +55,47 @@ impl Lexer {
             }
 
             Some('<') => {
-                let mut is_close_tag = false;
-                self.advance();
-                if self.current() == Some('/') {
-                    self.advance();
-                    is_close_tag = true;
-                }
-                let mut name = String::new();
-                while self.current() != Some(' ') && self.current() != Some('>') {
-                    name.push(self.current().unwrap());
-                    self.advance();
-                }
-                if self.current() == Some('>') {
-                    self.advance();
-                }
-                if is_close_tag {
-                    Token::CloseTag(name)
+                if self.starts_with("<!--") {
+                    self.advance(); // <
+                    self.advance(); // !
+                    self.advance(); // -
+                    self.advance(); // -
+
+                    let mut comment = String::new();
+                    while !self.starts_with("-->") {
+                        match self.current() {
+                            None => panic!("unterminated comment"),
+                            Some(c) => {
+                                comment.push(c);
+                                self.advance();
+                            }
+                        }
+                    }
+                    self.advance(); // -
+                    self.advance(); // -
+                    self.advance(); // >
+
+                    Token::Comment(comment)
                 } else {
-                    Token::OpenTag(name)
+                    let mut is_close_tag = false;
+                    self.advance();
+                    if self.current() == Some('/') {
+                        self.advance();
+                        is_close_tag = true;
+                    }
+                    let mut name = String::new();
+                    while self.current() != Some(' ') && self.current() != Some('>') {
+                        name.push(self.current().unwrap());
+                        self.advance();
+                    }
+                    if self.current() == Some('>') {
+                        self.advance();
+                    }
+                    if is_close_tag {
+                        Token::CloseTag(name)
+                    } else {
+                        Token::OpenTag(name)
+                    }
                 }
             }
 
@@ -196,5 +219,11 @@ impl Lexer {
         }
 
         tokens
+    }
+
+    fn starts_with(&self, s: &str) -> bool {
+        s.chars()
+            .enumerate()
+            .all(|(i, c)| self.source.get(self.position + i) == Some(&c))
     }
 }
