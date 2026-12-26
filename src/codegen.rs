@@ -2,7 +2,7 @@ use crate::{
     ast::{Expression, Statement},
     token::{Token, Type},
 };
-use std::collections::HashMap;
+use std::{collections::HashMap, mem};
 
 pub struct CodeGenerator {
     pub statements: Vec<Statement>,
@@ -41,7 +41,8 @@ impl CodeGenerator {
         self.assembly
             .push_str(&format!("    sub rsp, {}\n", stack_size));
 
-        for stmt in self.statements.clone() {
+        let statements = mem::take(&mut self.statements);
+        for stmt in statements {
             match stmt {
                 Statement::Decleration { name, typee, value } => {
                     self.expression(&value);
@@ -64,7 +65,7 @@ impl CodeGenerator {
         self.assembly.push_str("    xor rdi, rdi\n");
         self.assembly.push_str("    syscall\n");
 
-        self.assembly.clone()
+        mem::take(&mut self.assembly)
     }
 
     fn expression(&mut self, expr: &Expression) {
