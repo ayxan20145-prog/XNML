@@ -1,12 +1,13 @@
 use crate::{
     ast::{Expression, Statement},
-    token::{Token, Type},
+    token::{Token, Type, Value},
 };
 use std::{collections::HashMap, mem};
 
 pub struct CodeGenerator {
     pub statements: Vec<Statement>,
     pub variables: HashMap<String, (i32, Type)>,
+    pub strings: Vec<Vec<u8>>,
     pub offset: i32,
     pub assembly: String,
 }
@@ -16,6 +17,7 @@ impl CodeGenerator {
         Self {
             statements,
             variables: HashMap::new(),
+            strings: Vec::new(),
             offset: 0,
             assembly: String::new(),
         }
@@ -32,7 +34,18 @@ impl CodeGenerator {
 
         let stack_size = self.offset;
 
+        self.collect_strings();
+
         self.assembly.push_str("global _start\n");
+
+        self.assembly.push_str("section .data\n");
+        for (i, s) in self.strings.iter().enumerate() {
+            let mut parts: Vec<String> = s.iter().map(|b| b.to_string()).collect();
+            parts.push("0".to_string()); // null terminator
+            self.assembly
+                .push_str(&format!("str_{}:\n    db {}\n", i, parts.join(", ")));
+        }
+
         self.assembly.push_str("section .text\n");
         self.assembly.push_str("_start:\n");
 
@@ -48,7 +61,7 @@ impl CodeGenerator {
                     self.expression(&value);
                     let (off, _) = self.variables[&name];
                     match typee {
-                        Type::Int => self
+                        Type::Int | Type::Str => self
                             .assembly
                             .push_str(&format!("    mov [rbp - {}], rax\n", off)),
                         Type::Char => self
@@ -70,6 +83,12 @@ impl CodeGenerator {
 
     fn expression(&mut self, expr: &Expression) {
         match expr {
+            Expression::Value(Value::Str(bytes)) => {
+                let i = self.strings.iter().position(|s| s == bytes).unwrap();
+                self.assembly
+                    .push_str(&format!("    lea rax, [rel str_{}]\n", i));
+            }
+
             Expression::Value(v) => {
                 self.assembly.push_str(&format!("    mov rax, {}\n", v));
             }
@@ -80,7 +99,7 @@ impl CodeGenerator {
                     .get(name)
                     .unwrap_or_else(|| panic!("undefined variable: {}", name));
                 match typee {
-                    Type::Int => self
+                    Type::Int | Type::Str => self
                         .assembly
                         .push_str(&format!("    mov rax, [rbp - {}]\n", offset)),
                     Type::Char => self
@@ -105,6 +124,20 @@ impl CodeGenerator {
                         self.assembly.push_str("    idiv rcx\n");
                     }
                     _ => panic!("how"),
+                }
+            }
+        }
+    }
+
+    fn collect_strings(&mut self) {
+        for statement in &self.statements {
+            if let Statement::Decleration {
+                value: Expression::Value(Value::Str(bytes)),
+                ..
+            } = statement
+            {
+                if !self.strings.contains(bytes) {
+                    self.strings.push(bytes.clone());
                 }
             }
         }

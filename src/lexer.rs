@@ -137,6 +137,43 @@ impl Lexer {
                 }
             }
 
+            Some('"') => {
+                self.advance();
+                let mut bytes = Vec::new();
+                loop {
+                    match self.current() {
+                        None => panic!("unterminated string"),
+                        Some('"') => {
+                            self.advance();
+                            break;
+                        }
+                        Some('\\') => {
+                            self.advance();
+                            let esc = self.current().expect("unterminated escape in string");
+                            self.advance();
+                            bytes.push(match esc {
+                                'n' => b'\n',
+                                't' => b'\t',
+                                'r' => b'\r',
+                                '0' => 0,
+                                '\\' => b'\\',
+                                '"' => b'"',
+                                '\'' => b'\'',
+                                other => panic!("unknown escape: \\{}", other),
+                            });
+                        }
+                        Some(c) => {
+                            self.advance();
+                            if c as u32 > 255 {
+                                panic!("error message but string");
+                            }
+                            bytes.push(c as u8);
+                        }
+                    }
+                }
+                Token::Value(Value::Str(bytes))
+            }
+
             Some(c) if c.is_alphabetic() => {
                 let mut attr_name = String::new();
                 let mut name = String::new();

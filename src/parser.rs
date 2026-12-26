@@ -52,6 +52,7 @@ impl Parser {
                 match name.as_str() {
                     "int" => Type::Int,
                     "char" => Type::Char,
+                    "str" => Type::Str,
                     other => panic!("unknown type: {}", other),
                 }
             }
